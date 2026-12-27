@@ -16,29 +16,45 @@ Detect **5 or more failed login attempts** followed by a **successful login** fr
 
 ## Attack, Ingestion & SecOps Flow
 
+## Attack, Ingestion & SecOps Flow
+
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph SIEM_LAYER ["1. Ingestion & Google SecOps SIEM (Detection)"]
-        direction TB
-        A[Attacker / Botnet<br/>5+ Failed Logins] --> B[Entra ID / Okta<br/>Sign-In & User Context]
-        B --> C[BindPlane / Forwarder<br/>Filter & UDM Parsing]
-        C --> D[Chronicle SIEM<br/>YARA-L + Entity Graph]
+        direction LR
+        A["Attacker / Botnet<br/>5+ Failed Logins"] --> B["Entra ID / Okta<br/>Sign-In & User Context"]
+        B --> C["BindPlane / Forwarder<br/>Filter & UDM Parsing"]
+        C --> D["Chronicle SIEM<br/>YARA-L + Entity Graph"]
     end
 
-    D -. "High-Severity Alert (Risk Score: 75–95)" .-> E
+    D -. "High-Severity Alert<br/>(Risk Score: 75–95)" .-> T
 
-    subgraph SOAR_LAYER ["2. Google SecOps SOAR (Enrichment & Containment)"]
-        direction TB
-        E[IP Reputation Check<br/>Google TI / VirusTotal] --> F[Live Entra ID / Okta<br/>MFA & Session Status]
-        F --> G[SIEM Historical Query<br/>24h Password Spray Check]
-        G --> H{Analyst Approval}
-        H -->|Approve| I[Revoke Sessions &<br/>Force Password Reset]
+    subgraph SOAR_LAYER ["2. Google SecOps SOAR Playbook (Automated + Manual Branches)"]
+        direction LR
+        T["Trigger:<br/>Brute Force Sign-In"] --> E["VirusTotal / Google TI<br/>Enrich IP (Auto)"]
+        E --> F["Microsoft Graph / Okta<br/>User & MFA Check + Email (Auto)"]
+        F --> G["Chronicle UDM Search<br/>24h Spray Check (Auto)"]
+        G --> H{"Confirmed Activity<br/>(Decision Gate)"}
+
+        H -- "1. Confirmed" --> I1["Close Case &<br/>Log False Positive (Manual)"]
+        H -- "2. Not Confirmed" --> I2["Revoke Sessions &<br/>Verify w/ Manager (Manual)"]
+        H -- "3. Not Confirmed - Disable" --> I3["Disable Account &<br/>Force Password Reset (Manual)"]
     end
 
-    style SIEM_LAYER fill:#f4f8ff,stroke:#4a86e8,stroke-width:2px,stroke-dasharray: 5 5
-    style SOAR_LAYER fill:#fff8f0,stroke:#e69138,stroke-width:2px,stroke-dasharray: 5 5
+    %% Section Styles (Distinct SIEM vs SOAR colors)
+    style SIEM_LAYER fill:#eef4ff,stroke:#3b82f6,stroke-width:2px,stroke-dasharray: 5 5
+    style SOAR_LAYER fill:#fff7ed,stroke:#f59e0b,stroke-width:2px,stroke-dasharray: 5 5
+
+    %% Google SecOps SOAR Node Colors (Matching Playbook UI)
+    style T fill:#fef08a,stroke:#eab308,color:#1f2937
+    style E fill:#93c5fd,stroke:#3b82f6,color:#1e3a8a
+    style F fill:#93c5fd,stroke:#3b82f6,color:#1e3a8a
+    style G fill:#93c5fd,stroke:#3b82f6,color:#1e3a8a
+    style H fill:#c4b5fd,stroke:#8b5cf6,color:#2e1065
+    style I1 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
+    style I2 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
+    style I3 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
 ```
-
 
 
 
