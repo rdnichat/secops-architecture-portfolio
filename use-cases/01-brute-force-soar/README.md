@@ -10,6 +10,17 @@
 Detect **5 or more failed login attempts** followed by a **successful login** from the same source IP targeting the same user within a **10-minute window**. By joining live login events with **Entity Graph** user context directly inside the YARA-L 2.0 rule, high-value targets (VIPs, Directors, Admins) automatically receive a higher risk score before the alert reaches SOAR.
 
 ---
+## Attack & Detection Flow
+
+```mermaid
+flowchart LR
+    A[Attacker / Botnet<br/>5+ Failed Logins] --> B[Entra ID / Okta<br/>USER_LOGIN + Context]
+    B --> C[Google SecOps SIEM<br/>YARA-L + Entity Graph]
+    C --> D[SOAR Playbook<br/>IP Enrich + MFA Check]
+    D --> E{Analyst Approval}
+    E -->|Approve| F[Revoke Session &<br/>Reset Password]
+```
+
 
 ## 2. YARA-L 2.0 Detection Rule (with Entity Graph Context)
 
