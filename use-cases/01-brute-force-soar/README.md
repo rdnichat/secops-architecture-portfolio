@@ -12,14 +12,31 @@ Detect **5 or more failed login attempts** followed by a **successful login** fr
 ---
 ## Attack & Detection Flow
 
+## Attack, Ingestion & SecOps Flow
+
 ```mermaid
-flowchart LR
-    A[Attacker / Botnet<br/>5+ Failed Logins] --> B[Entra ID / Okta<br/>USER_LOGIN + Context]
-    B --> C[Google SecOps SIEM<br/>YARA-L + Entity Graph]
-    C --> D[SOAR Playbook<br/>IP Enrich + MFA Check]
-    D --> E{Analyst Approval}
-    E -->|Approve| F[Revoke Session &<br/>Reset Password]
+flowchart TB
+    subgraph SIEM_LAYER ["1. Ingestion & Google SecOps SIEM (Detection)"]
+        direction LR
+        A[Attacker / Botnet<br/>5+ Failed Logins] --> B[Entra ID / Okta<br/>Sign-In & User Context]
+        B --> C[BindPlane / Forwarder<br/>Filter & UDM Parsing]
+        C --> D[Chronicle SIEM<br/>YARA-L + Entity Graph]
+    end
+
+    D -. "High-Severity Alert (Risk Score: 75–95)" .-> E
+
+    subgraph SOAR_LAYER ["2. Google SecOps SOAR (Enrichment & Containment)"]
+        direction LR
+        E[IP Reputation Check<br/>Google TI / VirusTotal] --> F[Live Entra ID / Okta<br/>MFA & Session Status]
+        F --> G[SIEM Historical Query<br/>24h Password Spray Check]
+        G --> H{Analyst Approval}
+        H -->|Approve| I[Revoke Sessions &<br/>Force Password Reset]
+    end
+
+    style SIEM_LAYER fill:#f4f8ff,stroke:#4a86e8,stroke-width:2px,stroke-dasharray: 5 5
+    style SOAR_LAYER fill:#fff8f0,stroke:#e69138,stroke-width:2px,stroke-dasharray: 5 5
 ```
+
 
 
 ## 2. YARA-L 2.0 Detection Rule (with Entity Graph Context)
