@@ -59,6 +59,20 @@ flowchart LR
     style J2 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
     style J3 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
 ```
+## Supported Log Sources (UDM Normalization: `USER_LOGIN`)
+
+Because the YARA-L 2.0 rule evaluates Google SecOps **UDM fields** (`metadata.event_type = "USER_LOGIN"`) instead of vendor-specific raw log syntax, the same detection logic generally covers multiple identity and infrastructure sources with only the ingestion path changing:
+
+| Log Source Category | Examples & Key Events | Google SecOps Ingestion Method |
+| :--- | :--- | :--- |
+| **Cloud / SaaS Identity (IdP)** | Microsoft Entra ID, Okta, Duo, Google Workspace | **Third-Party API / Direct Native Feed** |
+| **On-Prem Active Directory** | Windows Security Events: **`4625`** (Failed Logon) → **`4624`** (Successful Logon) | **BindPlane / Google SecOps Forwarder** |
+| **Linux Servers (SSH)** | `/var/log/auth.log` or `/var/log/secure`: `Failed password` → `Accepted password` | **BindPlane / Forwarder (Syslog)** |
+| **Network / VPN / Remote Access** | Palo Alto GlobalProtect, Cisco AnyConnect, Fortinet SSL-VPN, RDP | **BindPlane / Forwarder (Syslog)** |
+| **Cloud Consoles** | AWS CloudTrail (`ConsoleLogin`), GCP Audit Logs, Azure Activity | **Native Cloud Feed / API** |
+
+> **Architectural Note:** For non-SaaS sources (such as AD or Linux SSH), ensure the corresponding `USER_CONTEXT` / asset inventory feed is also mapped into the **Entity Graph** if you want role-based risk scoring to apply uniformly across those sources.
+
 ## 2. YARA-L 2.0 Detection Rule (with Entity Graph Context)
 
 ```yara
