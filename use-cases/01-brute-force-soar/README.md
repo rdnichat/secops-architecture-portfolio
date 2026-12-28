@@ -14,13 +14,19 @@ Detect **5 or more failed login attempts** followed by a **successful login** fr
 
 ```mermaid
 flowchart LR
-    subgraph SIEM_LAYER ["1. Direct SaaS Ingestion & Google SecOps SIEM (Detection)"]
+    A(["👤 Attacker / Botnet<br/>5+ Failed Logins"])
+
+    subgraph SIEM_LAYER ["1. Ingestion & Google SecOps SIEM (Detection)"]
         direction LR
-        A["Attacker / Botnet<br/>5+ Failed Logins"] --> B["Entra ID / Okta<br/>(Sign-In & User Context)"]
-        B --> C["Google SecOps Feeds<br/>(Third-Party API / Direct Feed)"]
-        C --> D["Default Parser &<br/>UDM Normalization"]
-        D --> E["Entity Graph +<br/>YARA-L 2.0 Detection Engine"]
+        B1["SaaS IdP<br/>Entra ID / Okta"] --> C1["Direct Feed /<br/>Third-Party API"]
+        B2["On-Prem / Infra<br/>AD (4625/4624), Linux SSH, VPN"] --> C2["BindPlane /<br/>SecOps Forwarder"]
+        C1 --> D["Default Parser &<br/>UDM Normalization<br/>(USER_LOGIN)"]
+        C2 --> D
+        D --> E["Entity Graph +<br/>YARA-L 2.0 Engine"]
     end
+
+    A -- "Brute Force<br/>Attempts" --> B1
+    A -- "Brute Force<br/>Attempts" --> B2
 
     E -. "High-Severity Alert<br/>(Risk Score: 75–95)" .-> T
 
@@ -36,6 +42,9 @@ flowchart LR
         I -- "3. Not Confirmed - Disable" --> J3["Disable Account &<br/>Force Password Reset (Manual)"]
     end
 
+    %% Attacker Style (Separate from SIEM)
+    style A fill:#fee2e2,stroke:#ef4444,stroke-width:2px,color:#7f1d1d
+
     %% Section Styles (Distinct SIEM vs SOAR colors)
     style SIEM_LAYER fill:#eef4ff,stroke:#3b82f6,stroke-width:2px,stroke-dasharray: 5 5
     style SOAR_LAYER fill:#fff7ed,stroke:#f59e0b,stroke-width:2px,stroke-dasharray: 5 5
@@ -50,7 +59,6 @@ flowchart LR
     style J2 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
     style J3 fill:#bfdbfe,stroke:#2563eb,color:#1e3a8a
 ```
-
 ## 2. YARA-L 2.0 Detection Rule (with Entity Graph Context)
 
 ```yara
